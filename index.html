@@ -1,141 +1,171 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
- <meta charset="UTF-8">
- <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>Определитель растений</title>
- <style>
- body {
- font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
- background: #f0f4f1;
- color: #1e2d24;
- margin: 0;
- padding: 20px;
- display: flex;
- justify-content: center;
- }
- .card {
- background: white;
- max-width: 450px;
- width: 100%;
- border-radius: 20px;
- padding: 24px;
- box-shadow: 0 10px 25px rgba(0,0,0,0.06);
- text-align: center;
- }
- h1 { font-size: 22px; margin-top: 0; color: #2d6a4f; }
- p { color: #52796f; font-size: 15px; }
- .upload-btn {
- display: inline-block;
- background: #2d6a4f;
- color: white;
- padding: 14px 24px;
- border-radius: 12px;
- font-weight: 600;
- cursor: pointer;
- margin-top: 10px;
- width: 100%;
- box-sizing: border-box;
- }
- input[type="file"] { display: none; }
- #preview {
- max-width: 100%;
- max-height: 260px;
- border-radius: 12px;
- margin-top: 16px;
- display: none;
- object-fit: cover;
- }
- #result {
- margin-top: 20px;
- text-align: left;
- font-size: 15px;
- line-height: 1.5;
- }
- .plant-item {
- background: #f8fbf9;
- border-left: 4px solid #40916c;
- padding: 10px 14px;
- border-radius: 8px;
- margin-bottom: 10px;
- }
- </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Определитель растений</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f4f1;
+            color: #1e2d24;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .card {
+            background: white;
+            max-width: 450px;
+            width: 100%;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+            text-align: center;
+        }
+        h1 { font-size: 22px; margin-top: 0; color: #2d6a4f; }
+        p { color: #52796f; font-size: 15px; }
+        .upload-btn {
+            display: inline-block;
+            background: #2d6a4f;
+            color: white;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        input[type="file"] { display: none; }
+        #preview {
+            max-width: 100%;
+            max-height: 260px;
+            border-radius: 12px;
+            margin-top: 16px;
+            display: none;
+            object-fit: cover;
+        }
+        #result {
+            margin-top: 20px;
+            text-align: left;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+        .plant-item {
+            background: #f8fbf9;
+            border-left: 4px solid #40916c;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+    </style>
 </head>
 <body>
- <div class="card">
- <h1>🌿 Определитель растений</h1>
- <p>Сфотографируйте цветок, лист или кактус, чтобы узнать его название</p>
- 
- <label class="upload-btn">
- 📸 Выбрать или сделать фото
- <input type="file" id="imageInput" accept="image/*" capture="environment">
- </label>
- 
- <img id="preview" alt="Предпросмотр">
- <div id="result"></div>
- </div>
+    <div class="card">
+        <h1>🌿 Определитель растений</h1>
+        <p>Сфотографируйте цветок, лист или кактус, чтобы узнать его название</p>
+        
+        <label class="upload-btn">
+            📸 Сфотографировать или выбрать фото
+            <input type="file" id="imageInput" accept="image/*">
+        </label>
+        
+        <img id="preview" alt="Предпросмотр">
+        <div id="result"></div>
+    </div>
 
- <script>
- // ВСТАВЬТЕ НОВЫЙ КЛЮЧ ОТ PLANTNET НИЖЕ ВНУТРЬ КАВЫЧЕК:
- const API_KEY = "2b10p4oJCpb0LaMwpd1RdX2FZO";
+    <script>
+        // ВСТАВЬТЕ ВАШ КЛЮЧ ОТ PLANTNET НИЖЕ ВНУТРЬ КАВЫЧЕК:
+        const API_KEY = "2b10p4oJCpb0LaMwpd1RdX2FZO";
 
- const input = document.getElementById('imageInput');
- const preview = document.getElementById('preview');
- const resultDiv = document.getElementById('result');
+        const input = document.getElementById('imageInput');
+        const preview = document.getElementById('preview');
+        const resultDiv = document.getElementById('result');
 
- input.addEventListener('change', async (e) => {
- const file = e.target.files[0];
- if (!file) return;
+        function compressImage(file, maxWidth = 800) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.src = URL.createObjectURL(file);
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
 
- preview.src = URL.createObjectURL(file);
- preview.style.display = 'inline-block';
- resultDiv.innerHTML = '<p style="text-align:center;">🔍 Изучаю растение...</p>';
+                    if (width > maxWidth) {
+                        height = Math.round((height * maxWidth) / width);
+                        width = maxWidth;
+                    }
 
- const formData = new FormData();
- formData.append('images', file);
- formData.append('organs', 'auto');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
 
- const endpoint = "https://" + "my-api.plantnet.org/v2/identify/all";
- const fullUrl = `${endpoint}?api-key=${API_KEY}&lang=ru`;
+                    canvas.toBlob((blob) => {
+                        resolve(blob || file);
+                    }, 'image/jpeg', 0.75);
+                };
+                img.onerror = () => resolve(file);
+            });
+        }
 
- try {
- const response = await fetch(fullUrl, {
- method: 'POST',
- body: formData
- });
+        input.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
 
- if (!response.ok) {
- throw new Error(`Ошибка сервиса (${response.status}). Проверьте API-ключ или настройки домена.`);
- }
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = 'inline-block';
+            resultDiv.innerHTML = '<p style="text-align:center;">🔍 Сжимаю и изучаю растение...</p>';
 
- const data = await response.json();
- const results = data.results || [];
+            const compressedBlob = await compressImage(file);
 
- if (results.length === 0) {
- resultDiv.innerHTML = '<p>😔 Не удалось распознать. Попробуйте сфотографировать ближе.</p>';
- return;
- }
+            const formData = new FormData();
+            formData.append('images', compressedBlob, 'plant.jpg');
+            formData.append('organs', 'auto');
 
- let html = '<strong>🌱 Найдены совпадения:</strong><br><br>';
- results.slice(0, 3).forEach((item, index) => {
- const score = (item.score * 100).toFixed(1);
- const sciName = item.species.scientificNameWithoutAuthor;
- const commonNames = item.species.commonNames || [];
- const ruName = commonNames.length > 0 ? commonNames[0] : sciName;
- 
- html += `
- <div class="plant-item">
- <strong>${index + 1}. ${ruName}</strong><br>
- <small>Латынь: <i>${sciName}</i> — точность <b>${score}%</b></small>
- </div>
- `;
- });
- resultDiv.innerHTML = html;
+            const endpoint = "https://" + "my-api.plantnet.org/v2/identify/all";
+            const fullUrl = `${endpoint}?api-key=${API_KEY}&lang=ru`;
 
- } catch (err) {
- resultDiv.innerHTML = `<p style="color:#d00000;">❌ ${err.message}</p>`;
- }
- });
- </script>
+            try {
+                const response = await fetch(fullUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`Код ${response.status}: ${errText}`);
+                }
+
+                const data = await response.json();
+                const results = data.results || [];
+
+                if (results.length === 0) {
+                    resultDiv.innerHTML = '<p>😔 Не удалось распознать. Попробуйте сфотографировать ближе.</p>';
+                    return;
+                }
+
+                let html = '<strong>🌱 Найдены совпадения:</strong><br><br>';
+                results.slice(0, 3).forEach((item, index) => {
+                    const score = (item.score * 100).toFixed(1);
+                    const sciName = item.species.scientificNameWithoutAuthor;
+                    const commonNames = item.species.commonNames || [];
+                    const ruName = commonNames.length > 0 ? commonNames[0] : sciName;
+                    
+                    html += `
+                        <div class="plant-item">
+                            <strong>${index + 1}. ${ruName}</strong><br>
+                            <small>Латынь: <i>${sciName}</i> — точность <b>${score}%</b></small>
+                        </div>
+                    `;
+                });
+                resultDiv.innerHTML = html;
+
+            } catch (err) {
+                resultDiv.innerHTML = `<p style="color:#d00000;">❌ Ошибка: ${err.message}</p>`;
+            }
+        });
+    </script>
 </body>
 </html>
